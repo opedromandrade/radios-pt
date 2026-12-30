@@ -102,7 +102,22 @@ O projeto **Rádios em Portugal** nasce, assim, da vontade de cruzar estas duas 
 
 Pretende-se, deste modo, disponibilizar uma ferramenta acessível, aberta e colaborativa que contribua para o conhecimento da rádio e da sua presença no território português.
 
+> Nota: este repositório foi desassociado da rede de *fork* original e passou por reescrita do histórico em `master`, mantendo a licença GPL-3.0, o código de conduta e os créditos às referências indicadas.
+
 ---
+
+## 🛠️ Arquitetura e execução local
+
+Esta versão mantém um histórico autónomo em `master` e uma interface reconstruída sobre ficheiros locais:
+
+- `index.html` — mapa interativo, painel flutuante, filtros por categoria e agrupamento por concelho.
+- `dist/` — dependências locais (`Leaflet 1.9.4` e `Leaflet.markercluster 2.0.0`).
+- `static-data/radios.json` e `static-data/transmitter.json` — conjuntos de dados carregados via `fetch()`.
+
+Para correr localmente (o `fetch()` exige servidor HTTP):
+
+```powershell
+python -m http.server 8000
 
 ## ⚙️ Como funciona?
 
