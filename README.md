@@ -117,7 +117,8 @@ Esta versão mantém um histórico autónomo em `master` e uma interface reconst
 Para correr localmente (o `fetch()` exige servidor HTTP):
 
 ```powershell
-python -m http.server 8000```
+python -m http.server 8000
+```
 
 ## ⚙️ Como funciona?
 
