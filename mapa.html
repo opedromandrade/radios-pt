@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rádios em Portugal</title>
+
+    <link rel="stylesheet" href="dist/leaflet/leaflet.css?v=1.9.4" />
+    <link rel="stylesheet" href="dist/markercluster/MarkerCluster.Default.css?v=2.0.0" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📻</text></svg>">
+
+    <style>
+        html, body, #map {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            background-color: #e5e5e5;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        .map-overlay-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            width: 340px;
+            max-height: calc(100vh - 80px);
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 14px 16px;
+            background: rgba(255, 255, 255, 0.55);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .panel-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: #1d1d1f;
+        }
+
+        .category-bar {
+            display: flex;
+            gap: 8px;
+            padding: 10px 16px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        .cat-pill {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            background: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            color: #1d1d1f;
+            cursor: pointer;
+        }
+
+        .cat-pill.off {
+            opacity: 0.5;
+            background: #efeff4;
+        }
+
+        .store-list-container {
+            overflow-y: auto;
+            flex-grow: 1;
+            padding-bottom: 8px;
+        }
+
+        .municipality-header {
+            padding: 9px 16px;
+            background: rgba(235, 235, 240, 0.95);
+            font-size: 11px;
+            font-weight: 700;
+            color: #48484a;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .store-item-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 10px 16px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+        }
+
+        .store-item-row:hover {
+            background-color: rgba(0, 0, 0, 0.03);
+        }
+
+        .store-meta-text {
+            flex-grow: 1;
+            padding-right: 12px;
+            cursor: pointer;
+        }
+
+        .store-display-name {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #1d1d1f;
+            margin: 0 0 2px 0;
+        }
+
+        .store-display-address {
+            font-size: 11px;
+            color: #6e6e73;
+            margin: 0;
+        }
+
+        .toggle-switch-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 36px;
+            height: 20px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .toggle-switch-wrapper input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider-button {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: #d2d2d7;
+            transition: .25s;
+            border-radius: 20px;
+        }
+
+        .slider-button:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 2px;
+            bottom: 2px;
+            background-color: #fff;
+            transition: .25s;
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        input:checked + .slider-button {
+            background-color: #34c759;
+        }
+
+        input:checked + .slider-button:before {
+            transform: translateX(16px);
+        }
+
+        .master-toggle-btn {
+            font-size: 12px;
+            color: #0071e3;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .list-hidden {
+            display: none !important;
+        }
+
+        .popup-link-btn {
+            display: inline-block;
+            margin-top: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #0071e3;
+            text-decoration: none;
+        }
+
+        .emoji-marker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+            border: 2px solid #0071e3;
+            font-size: 15px;
+        }
+
+        .emoji-marker.transmitter {
+            border-color: #ff3b30;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+
+    <div class="map-overlay-panel">
+        <div class="panel-header" id="panelHeader">
+            <div>
+                <h2 class="panel-title">📻 Rádios PT</h2>
+                <small style="font-size: 11px; color: #86868b;">Click to hide / expand</small>
+            </div>
+            <button id="masterToggle" class="master-toggle-btn" type="button">Deselect All</button>
+        </div>
+        <div class="category-bar">
+            <button class="cat-pill" id="toggleRadios" type="button">
+                <span>📻 Rádios</span>
+                <span id="countRadios">0</span>
+            </button>
+            <button class="cat-pill" id="toggleTransmitters" type="button">
+                <span>📡 Transmissores</span>
+                <span id="countTransmitters">0</span>
+            </button>
+        </div>
+        <div class="store-list-container" id="listWrapper"></div>
+    </div>
+
+    <script src="dist/leaflet/leaflet.js?v=1.9.4"></script>
+    <script src="dist/markercluster/leaflet.markercluster-global.js?v=2.0.0"></script>
+
+    <script>
+        const map = L.map('map').setView([39.6941, -8.1301], 7);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap',
+            maxZoom: 19
+        }).addTo(map);
+
+        const clusterOpts = {
+            spiderfyOnMaxZoom: true,
+            showCoverageOnHover: false,
+            zoomToBoundsOnClick: true,
+            disableClusteringAtZoom: 15,
+            maxClusterRadius: 60
+        };
+
+        const clusterGroup = typeof L.markerClusterGroup === 'function'
+            ? L.markerClusterGroup(clusterOpts).addTo(map)
+            : new L.MarkerClusterGroup(clusterOpts).addTo(map);
+
+        const categories = [
+            { key: 'radios', label: 'Rádios', emoji: '📻', cls: 'radio', url: 'static-data/radios.json', enabled: true },
+            { key: 'transmitters', label: 'Transmissores', emoji: '📡', cls: 'transmitter', url: 'static-data/transmitter.json', enabled: true }
+        ];
+
+        const entries = [];
+        let allSelected = true;
+
+        function parseCoords(row) {
+            if (typeof row.lat === 'number' && typeof row.lng === 'number') {
+                return [row.lat, row.lng];
+            }
+            const wkt = row.geo?.value || row.wkt || '';
+            const m = /point\s*\(\s*([-0-9.]+)\s+([-0-9.]+)\s*\)/i.exec(wkt);
+            return m ? [parseFloat(m[2]), parseFloat(m[1])] : null;
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        async function loadAll() {
+            const errors = [];
+
+            await Promise.all(categories.map(async cat => {
+                try {
+                    const res = await fetch(cat.url);
+                    if (!res.ok) throw new Error(`${cat.url} (${res.status})`);
+                    const json = await res.json();
+                    const rows = Array.isArray(json) ? json : (json.results?.bindings || []);
+
+                    const icon = L.divIcon({
+                        className: '',
+                        html: `<div class="emoji-marker ${cat.cls}">${cat.emoji}</div>`,
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14],
+                        popupAnchor: [0, -14]
+                    });
+
+                    rows.forEach((row, idx) => {
+                        const coords = parseCoords(row);
+                        const name = row.itemLabel?.value || row.name;
+                        if (!coords || !name) return;
+
+                        const mun = row.adminLabel?.value || row.municipality || 'Sem concelho';
+                        const qid = row.item?.value ? row.item.value.split('/').pop() : '';
+                        const freqVal = row.frequency?.value || row.frequency || '';
+                        const freq = freqVal ? `${escapeHtml(freqVal)} MHz` : '';
+
+                        const popup = `<b>${escapeHtml(name)}</b>` +
+                            `<br><small style="color:#666">${escapeHtml(mun)}${freq ? ' · ' + freq : ''}</small>` +
+                            (qid ? `<br><a class="popup-link-btn" target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/${encodeURIComponent(qid)}">Wikidata</a>` : '');
+
+                        const marker = L.marker(coords, { icon, title: name }).bindPopup(popup);
+                        entries.push({
+                            id: `${cat.key}-${idx}`,
+                            catKey: cat.key,
+                            catLabel: cat.label,
+                            name,
+                            mun,
+                            marker,
+                            active: true
+                        });
+                    });
+                } catch (err) {
+                    errors.push(err.message);
+                }
+            }));
+
+            document.getElementById('countRadios').textContent =
+                entries.filter(e => e.catKey === 'radios').length;
+            document.getElementById('countTransmitters').textContent =
+                entries.filter(e => e.catKey === 'transmitters').length;
+
+            renderList(errors);
+            syncCluster();
+            if (clusterGroup.getLayers().length) {
+                map.fitBounds(clusterGroup.getBounds().pad(0.15));
+            }
+        }
+
+        function isEntryVisible(entry) {
+            const cat = categories.find(c => c.key === entry.catKey);
+            return Boolean(cat && cat.enabled && entry.active);
+        }
+
+        function syncCluster() {
+            clusterGroup.clearLayers();
+            clusterGroup.addLayers(entries.filter(isEntryVisible).map(e => e.marker));
+        }
+
+        function renderList(errors = []) {
+            const grouped = {};
+            entries.forEach(e => {
+                const cat = categories.find(c => c.key === e.catKey);
+                if (!cat || !cat.enabled) return;
+                grouped[e.mun] = grouped[e.mun] || [];
+                grouped[e.mun].push(e);
+            });
+
+            const listWrapper = document.getElementById('listWrapper');
+            const munNames = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'pt'));
+            let html = '';
+
+            if (errors.length) {
+                html += `<div style="padding:10px 16px;color:#b45309;font-size:12px;background:#fef3c7;">Erro: ${escapeHtml(errors.join(', '))}</div>`;
+            }
+
+            munNames.forEach(mun => {
+                const rows = grouped[mun].sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+                const allMunOn = rows.every(r => r.active);
+                html += `<div class="municipality-header">
+                    <span>📍 ${escapeHtml(mun)}</span>
+                    <label class="toggle-switch-wrapper">
+                        <input type="checkbox" class="mun-switch" data-mun="${escapeHtml(mun)}" ${allMunOn ? 'checked' : ''}>
+                        <span class="slider-button"></span>
+                    </label>
+                </div>`;
+
+                rows.forEach(r => {
+                    html += `<div class="store-item-row">
+                        <div class="store-meta-text" data-id="${escapeHtml(r.id)}">
+                            <p class="store-display-name">${escapeHtml(r.name)}</p>
+                            <p class="store-display-address">${escapeHtml(r.catLabel)}</p>
+                        </div>
+                        <label class="toggle-switch-wrapper">
+                            <input type="checkbox" class="item-switch" data-id="${escapeHtml(r.id)}" ${r.active ? 'checked' : ''}>
+                            <span class="slider-button"></span>
+                        </label>
+                    </div>`;
+                });
+            });
+
+            listWrapper.innerHTML = html || '<div style="padding:16px;color:#6e6e73;font-size:13px;">Nada selecionado.</div>';
+
+            listWrapper.querySelectorAll('.store-meta-text').forEach(el => {
+                el.addEventListener('click', () => {
+                    const entry = entries.find(e => e.id === el.dataset.id);
+                    if (!entry) return;
+                    entry.active = true;
+                    const cat = categories.find(c => c.key === entry.catKey);
+                    if (cat) cat.enabled = true;
+                    updateCategoryPills();
+                    syncCluster();
+                    clusterGroup.zoomToShowLayer(entry.marker, () => entry.marker.openPopup());
+                });
+            });
+
+            listWrapper.querySelectorAll('.item-switch').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const entry = entries.find(e => e.id === cb.dataset.id);
+                    if (!entry) return;
+                    entry.active = cb.checked;
+                    syncCluster();
+                    renderList();
+                });
+            });
+
+            listWrapper.querySelectorAll('.mun-switch').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const mun = cb.dataset.mun;
+                    entries.filter(e => e.mun === mun).forEach(e => { e.active = cb.checked; });
+                    syncCluster();
+                    renderList();
+                });
+            });
+        }
+
+        function updateCategoryPills() {
+            const r = categories.find(c => c.key === 'radios');
+            const t = categories.find(c => c.key === 'transmitters');
+            document.getElementById('toggleRadios').classList.toggle('off', !r.enabled);
+            document.getElementById('toggleTransmitters').classList.toggle('off', !t.enabled);
+        }
+
+        document.getElementById('toggleRadios').addEventListener('click', () => {
+            const c = categories.find(x => x.key === 'radios');
+            c.enabled = !c.enabled;
+            updateCategoryPills();
+            syncCluster();
+            renderList();
+        });
+
+        document.getElementById('toggleTransmitters').addEventListener('click', () => {
+            const c = categories.find(x => x.key === 'transmitters');
+            c.enabled = !c.enabled;
+            updateCategoryPills();
+            syncCluster();
+            renderList();
+        });
+
+        document.getElementById('masterToggle').addEventListener('click', () => {
+            allSelected = !allSelected;
+            document.getElementById('masterToggle').textContent = allSelected ? 'Deselect All' : 'Select All';
+            categories.forEach(c => { c.enabled = allSelected; });
+            entries.forEach(e => { e.active = allSelected; });
+            updateCategoryPills();
+            syncCluster();
+            renderList();
+        });
+
+        document.getElementById('panelHeader').addEventListener('click', e => {
+            if (e.target.closest('#masterToggle')) return;
+            document.getElementById('listWrapper').classList.toggle('list-hidden');
+        });
+
+        loadAll();
+    </script>
+</body>
+</html>
